@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import * as Sentry from '@sentry/react'
+import { reportProfileSyncFailure } from '../lib/profileSyncErrors'
 import {
   fireErrorBurst,
   runSimulatedSession,
@@ -11,6 +12,7 @@ type SessionStats = {
   success: number
   payment_failed: number
   browse_only: number
+  profile_sync_failed: number
 }
 
 const INTERVAL_OPTIONS = [
@@ -29,6 +31,7 @@ export function SentryDemoPanel() {
     success: 0,
     payment_failed: 0,
     browse_only: 0,
+    profile_sync_failed: 0,
   })
   const stopRef = useRef<(() => void) | null>(null)
 
@@ -141,14 +144,25 @@ export function SentryDemoPanel() {
           <p className="sentry-demo-running">Auto traffic running…</p>
         ) : null}
         <p className="sentry-demo-stats">
-          Sessions — ok: {stats.success} · failed: {stats.payment_failed} ·
-          browse: {stats.browse_only}
+          Sessions — ok: {stats.success} · pay fail: {stats.payment_failed} ·
+          profile sync: {stats.profile_sync_failed} · browse: {stats.browse_only}
         </p>
       </section>
 
       <section className="sentry-demo-section">
         <h3>Manual bursts</h3>
         <div className="sentry-demo-actions">
+          <button
+            type="button"
+            className="btn ghost"
+            disabled={!dsnConfigured}
+            onClick={() => {
+              reportProfileSyncFailure('manual-probe', 'probe@rent-a-pup.demo')
+              notify('ProfileSyncContractError sent — new issue for ownership')
+            }}
+          >
+            Profile sync error
+          </button>
           <button
             type="button"
             className="btn ghost"

@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/react'
 import { PUPPIES } from '../data/puppies'
+import { reportProfileSyncFailure } from './profileSyncErrors'
 
 const CHECKOUT_STEPS = [
   'review',
@@ -65,7 +66,9 @@ function tomorrowIsoDate(): string {
 /** One synthetic user session: pack → checkout breadcrumbs → success or payment error. */
 export async function runSimulatedSession(
   options: TrafficSimulatorOptions = {},
-): Promise<'success' | 'payment_failed' | 'browse_only'> {
+): Promise<
+  'success' | 'payment_failed' | 'browse_only' | 'profile_sync_failed'
+> {
   const failureRate = options.failureRate ?? 0.35
   const user = pick(DEMO_USERS)
 
@@ -78,6 +81,21 @@ export async function runSimulatedSession(
     displayName: user.name,
     signedInAt: new Date().toISOString(),
   })
+
+  const userId = profileIdFromEmail(user.email)
+
+  // ~18% profile sync contract failure (distinct issue for ownership testing)
+  if (Math.random() < 0.18) {
+    Sentry.addBreadcrumb({
+      category: 'profile',
+      message: 'profile_sync_reconcile_started',
+      level: 'info',
+      data: { userId },
+    })
+    await delay(randomBetween(100, 300))
+    reportProfileSyncFailure(userId, user.email)
+    return 'profile_sync_failed'
+  }
 
   const pups = pickMany(PUPPIES, randomBetween(1, 3))
   let totalCents = 0
@@ -206,6 +224,7 @@ export function fireErrorBurst(count = 12): void {
           tags: { feature_area: 'pack', simulator: 'true' },
         },
       ),
+    () => reportProfileSyncFailure('sim-burst-user', 'burst@rent-a-pup.demo'),
     () =>
       Sentry.captureException(
         new Error(
