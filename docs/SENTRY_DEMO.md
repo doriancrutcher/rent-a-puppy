@@ -24,8 +24,6 @@ The **Sentry demo** panel (bottom-right in `npm run dev`) can mimic users withou
 
 All simulated events are tagged with `simulator: true` where applicable so you can filter them in Sentry.
 
-**New for ownership testing:** ~18% of auto sessions emit `ProfileSyncContractError` from `src/lib/profileSyncErrors.ts` (tag `ownership_probe:profile_sync_errors`). This is a separate fingerprint from checkout payment errors—use it to verify CODEOWNERS / ownership rules on a first-seen issue.
-
 ### Issues (errors)
 
 - On the shop page, click **Trigger demo error** — unhandled exception, good for ErrorBoundary + Issue details.
